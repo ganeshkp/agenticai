@@ -1,0 +1,220 @@
+I am ganesh. I working as software developer. My hobbies are making friends, reading books and watching movies. I worked on below projects.
+I love working on web application development including backend and frontend using Django and React, Test Automation, and Machine Learning.
+
+Project: Context Chatbot Development
+
+Tech Stack: Python, Streamlit, OpenAI API, LangChain, GitHub
+
+Responsibilities:
+
+Developed a context chatbot that utilizes advanced language models to answer user queries based on specific document context.
+
+Integrated LangChain for natural language processing and improved the overall response accuracy.
+
+Managed the deployment of the chatbot on Streamlit for seamless access.
+
+Continuously improved the model's performance and handled optimization tasks.
+
+Collaborated with teams to refine features and gather feedback for iterative development.
+
+Project: Context Chatbot Development
+
+Tech Stack: Python, Streamlit, LangChain, Open-source LLM models, Git
+
+Responsibilities:
+
+Developed a context-aware chatbot that integrates with PDFs for seamless information retrieval.
+
+Worked across the full development lifecycle from planning to deployment.
+
+Utilized LangChain and open-source LLM models to enable intelligent querying and response generation.
+
+Focused on creating an intuitive user interface using Streamlit to ensure smooth user experience.
+
+Supported the chatbot’s scaling and functionality improvements based on user feedback.
+
+Ensured high-quality code and maintained robust version control practices with Git.
+
+Project: Context Chatbot
+
+Tech Stack: Python, LangChain, OpenAI, Streamlit, GitHub, Docker
+
+Responsibilities:
+
+Developing a chatbot application using LangChain and open-source LLM models.
+
+Integrating AI-driven features into the chatbot to provide intelligent and context-aware responses.
+
+Writing clean and optimized code to enhance the chatbot's performance.
+
+Deploying the application using Streamlit for easy access and user interaction.
+
+Continuously iterating on the chatbot's functionality based on user feedback.
+
+Project: Web Applications Development
+
+Tech Stack: Python, Django, Django REST framework, JavaScript, React, CSS, Gitlab, JIRA, REST, Confluence, PostgreSQL, GraphQL
+
+Responsibilities:
+
+Working across the full development lifecycle and covering Application Support, Development and System Improvements.
+Working with customers and colleagues to build industry leading products.
+Writing high-quality code and following best practices.
+Answering questions and supporting the wider team to solve technical challenges.
+Working within existing processes whilst being vocal with new ideas and constantly striving to improve the way you and the teamwork.
+Working in Agile environment using Scrum methodology
+Designing and developing Web Services
+Interpreting software needs and developing concept and final solutions to meet the objectives.
+Thinking creatively to bring new ideas and concepts to the existing application.
+Working independently or as part of a development team to fulfil the business needs and objectives.
+Ensuring quality delivery of software including creating documentation and completing testing and code reviews where needed.
+
+Project: HVDC – Test Automation Tools Development (Onsite)
+
+Tech Stack: Python, CSS, Plotly, GIT, JIRA, REST, Pandas, Webix, JavaScript
+
+Responsibilities:
+
+Design and Develop HVDC Post Protection Analysis tool development.
+Tool should perform automated analysis of Apex, RTDS and PSCAD logs
+Tool should generate HTML report after performing analysis with interactive graphs.
+Interface webix with plotly to generate interactive graphs on webix HTML framework.
+Optimize automation scripts to generate common libraries to use automation scripts across multiple HVDC projects.
+Develop Test automation Framework to automatically perform tests in batch and store generated results and log files into specific folders. 
+Develop GUI tool to perform analysis of RTDS and PSCAD files using python.
+
+Project: HVDC – Dashboard Development (Onsite)
+
+Tech Stack: Python, Dash, CSS, Plotly, GIT, JIRA, REST, Pandas
+
+Responsibilities:
+
+Design dashboard model to organize and show management data on single HTML page.
+Develop management dashboard to display each project status report on single page.
+Define required Jira APIs to read information from Jira using REST APIs.
+Display Jira and required continuous information using Pie Chart, Bar Chart and Line Charts.
+Deploy dashboard application on host machine and run server
+Deploy application on AWS environment.
+Support for maintenance.
+
+Project: HVDC – Test Framework Development (Onsite)
+
+Tech Stack: Python, Flask, SQL, AWS, XML, HTML, Subversion, JIRA, Bamboo, Confluence, wxPython, JavaScript, CSS, IEC 61850, Makefile, Jenkins, GIT, REST, pandas, numpy, scipy, matplotlib, Plotly, Bash Scripting, Webix, Docker
+
+Responsibilities:
+
+Develop required test automation, result analysis and report generation tools.
+Automating generation of HVDC new generation platform configuration files.
+Design, Develop and update Automated Test Environment tool to perform Hardware-In-Loop tests, protection tests and analyze test results and generate report.
+Development of Webix framework to display SSE event data on screen for proof of concept.
+Automate HVDC new generation platform system performance characterization test and generate report.
+Automate performing REST functionality test for HVDC platform software.
+Develop a standalone tool for fault analysis and automate analysis of protection test results.
+Automate PSCAD simulation.
+Achievements:
+
+Developed HVDC post protection test case analysis tool using python and generates results by incorporating interactive graphs and webix framework. This reduced plenty of system engineers time on performing analysis of HVDC protection test results.
+Generated standard python libraries to implement common functionality for development of test result analysis tools. This reduced other tool development engineers time in development process. 
+ Successfully generated tool to replicate HVDC new generation platform REST functionality of generating SSE events using python/flask. This helps customer to provide system functionality to vendor without sending system hardware.
+
+ Project: HVDC – Build and Test Automation-CI/CD (Onsite)
+
+Tech Stack: Python, Bamboo, Jenkins, AWS, GIT, Subversion, JIRA, Confluence, makefile, Bash Scripting, Artifactory, Agile methodology
+
+Responsibilities:
+
+Develop and implement build and test automation strategy for new generation platform of HVDC control system.
+Develop Bamboo/Jenkins plans for build and test automation for multiple projects.
+Configure Bamboo/Jenkins plans to get source files from GIT/Subversion and store generated binary artifacts on Artifactory.
+Perform Hardware/Software integration using Continuous Integration methodology.
+Continuous enhancements of concepts, tools and processes.
+Supporting the development teams during the implementation and during day to day operations for their Build, Test, and Release environments.
+Setup, support and administration for the development infrastructure (GIT, Jenkins, Artifactory).
+Help development team to reduce build time by implementing generalized make files approach across project.
+Achievements:
+
+Successfully implemented strategy of build and test automation for HVDC new generation platform using bamboo/Artifactory.
+Successfully reduced projects build time by implementing make files instead of batch files for build creation process. This helped projects on reducing build time drastically.
+
+Project: Verification and Validation for embedded system on Aerospace domain
+
+Tech Stack: C, LDRA, IAR Embedded Workbench, SERENA Dimensions, Understand C++, micrium μc/os-ii, Python
+
+Responsibilities:
+
+Setup LDRA and IAR Embedded Work bench test environment.
+Perform Software-Software Integration Testing as per DO-178B Level B.
+Perform Memory analysis, source to object code analysis, worst case stack depth analysis, worst case execution timing analysis, control coupling and data coupling activities.
+Involved in SOI3 and SOI4 certification audits.
+Achievements:
+
+Successfully automated Software-Software integration tests using python script. This reduced lot of engineer’s time on testing.
+
+Project: Verification and Validation for embedded system on Aerospace domain
+
+Tech Stack: C++, Module Testing and Integration Testing using Rational Test Real Time (RTRT), Python
+
+Responsibilities:
+
+Study and analysis of software requirements
+Develop Unit test scripts using RTRT on C++
+Perform the Unit Testing on the host
+Develop Integration test scripts using RTRT on C++
+Perform the Integration Testing on the host
+Analyze and raise the bugs identified during Unit/Integration testing
+Team management
+Produce necessary reports for delivery
+Planning the Delivery
+
+Project: Verification and Validation for embedded system on Aerospace domain
+
+Tech Stack: C++, LDRA, SERENA Dimensions, micrium μc/os-ii, python, Bash Scripting
+
+Responsibilities:
+
+Lead the team to perform task
+Plan for team activities and Report every week status to management.
+Develop, execute and debug High level and Low Level Test Cases and Test Procedures for DO178B level B by cooperating with team members
+Perform defect prevention activities by performing RRCA
+Perform Memory analysis, source to object code analysis, worst case stack depth analysis, worst case execution timing analysis, control coupling and data coupling activities.
+Involved in SOI3 and SOI4 certification audits.
+
+Project: Verification and Validation for embedded system on Aerospace domain
+
+Tech Stack: C, MULTI debugger, RTRT, RC script, ATS
+
+Responsibilities:
+
+Lead the team to perform task between onsite and offshore
+Estimate plan for team activities
+Perform defect prevention activities
+Develop and execute High level and Low Level Test Cases and Test Procedures for DO178B level A by cooperating with team members
+Perform Memory analysis, source to object code analysis, worst case stack depth analysis, worst case execution timing analysis, control coupling and data coupling activities.
+Involved in SOI3 and SOI4 certification audits.
+Achievements:
+
+Successfully automated execution of debugging test scripts using RC scripts. This reduced plenty of engineer’s time on manual verification of Hardware/Software integration tests.
+
+Project: Verification and Validation for embedded system on Aerospace domain
+
+Tech Stack: C, Code Composer Studio 3.3, DOORS, GEL script
+
+Responsibilities:
+
+Update planning documents and standards such as PSAC, SDP and SDS
+Perform requirement analysis and develop software Requirement Document.
+Develop Software low level requirements and low level design.
+Develop the code and perform integration.
+
+Project: Verification and Validation for embedded system on Aerospace domain
+
+Tech Stack: C, DOORs, MPLAB Simulator, MPLAB ICD2, Python
+
+Responsibilities:
+
+Review of Functional Requirement Document, Software Requirement Document and Software Design Document
+Develop Target Deployment Port (TDP) for RTRT to interface with MPLAB
+Develop and execute High Level Test Cases and Test Procedures
+Achievements:
+
+Successfully created Target Deployment Port (TDP) which creates target specific environment to interface RTRT with software on target environment.

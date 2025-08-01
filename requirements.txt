@@ -1,0 +1,13 @@
+requests
+python-dotenv
+gradio
+pypdf
+openai
+openai-agents
+python-dotenv
+langchain
+langchain-community
+langchain_groq
+langchain_huggingface
+transformers
+ipykernel
