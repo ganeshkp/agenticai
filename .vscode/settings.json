@@ -9,5 +9,5 @@
   "[python]": {
     "editor.defaultFormatter": "ms-python.black-formatter"
   },
-  "python.defaultInterpreterPath": "/root/miniconda3/envs/agenticai_env/bin/python"
+  "python.defaultInterpreterPath": "${workspaceFolder}/.venv/bin/python"
 }
