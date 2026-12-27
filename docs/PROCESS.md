@@ -8,6 +8,11 @@
 - TypeScript: ESLint, Prettier, tsc, and vitest with 80% coverage
 - Playwright end-to-end tests
 
+`npm run dev` starts the backend, agent service and dashboard. The backend reads
+`.env` from the repository root; `DATABASE_URL` selects Supabase, and without it
+the product uses the local SQLite database. The agent graph uses durable Postgres
+checkpoints when Supabase is configured.
+
 The pre-commit hook runs the format, lint, type and unit test checks on every commit.
 
 ## Planning

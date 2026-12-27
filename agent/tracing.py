@@ -43,8 +43,8 @@ def trace_run(
         with (
             propagate_attributes(
                 trace_name="run-undercover-agent",
-                session_id=thread_id,
-                metadata={"claim_id": claim_id},
+                session_id=f"{claim_id}:{thread_id}",
+                metadata={"claim_id": claim_id, "thread_id": thread_id},
                 tags=["undercover"],
             ),
             langfuse.start_as_current_observation(

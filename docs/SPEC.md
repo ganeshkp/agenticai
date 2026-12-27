@@ -15,6 +15,11 @@ We want an AI agent, the UnderCover Agent, to work the queue the way a handler d
 - work out the payout when it approves
 - explain the decision in two or three sentences, along with the relevant section of the policy
 
+The UnderCover Agent works the queue and keeps its work when it pauses for a
+handler or the service restarts. After a handler signs off an over-limit payout,
+the agent resumes the claim and pays it. A stopped claim resumes from its last
+saved step; a claim that errors returns to the queue for a fresh attempt.
+
 Our goal is to handle claims straight through, as accurately as our handlers do.
 
 ## What the team needs to see
