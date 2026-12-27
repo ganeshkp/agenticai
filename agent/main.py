@@ -3,14 +3,13 @@
 import os
 
 import httpx
-from dotenv import load_dotenv
 from langchain.agents import create_agent
 from langchain_core.language_models import BaseChatModel
 from langchain_core.tools import tool
 from langchain_openai import ChatOpenAI
 from pydantic import SecretStr
 
-load_dotenv(override=True)
+from agent.tracing import trace_run
 
 BACKEND_URL = "http://localhost:8000"
 OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1"
@@ -46,11 +45,19 @@ def model() -> ChatOpenAI:
 
 def run(claim_id: str, thread_id: str, llm: BaseChatModel | None = None) -> str:
     """Run the agent on one claim and return its final reply."""
-    agent = create_agent(
-        llm or model(), tools=[check_backend], system_prompt=SYSTEM_PROMPT
-    )
-    result = agent.invoke(
-        {"messages": [{"role": "user", "content": f"Claim {claim_id}"}]},
-        config={"configurable": {"thread_id": thread_id}},
-    )
-    return result["messages"][-1].text
+    with trace_run(claim_id, thread_id) as (observation, callbacks):
+        agent = create_agent(
+            llm or model(), tools=[check_backend], system_prompt=SYSTEM_PROMPT
+        )
+        result = agent.invoke(
+            {"messages": [{"role": "user", "content": f"Claim {claim_id}"}]},
+            config={
+                "configurable": {"thread_id": thread_id},
+                "callbacks": callbacks,
+                "run_name": "check-backend-and-greet",
+            },
+        )
+        reply = result["messages"][-1].text
+        if observation is not None:
+            observation.update(output=reply)
+        return reply
