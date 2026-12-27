@@ -7,6 +7,7 @@ from contextlib import asynccontextmanager, suppress
 from datetime import UTC, datetime
 from decimal import Decimal
 from pathlib import Path
+from typing import Literal
 
 import httpx
 from dotenv import load_dotenv
@@ -49,9 +50,11 @@ class DecisionRequest(BaseModel):
 
 
 class SignoffRequest(BaseModel):
-    """A handler's sign-off for a held payout."""
+    """A handler's action on a held payout."""
 
     handler: str
+    action: Literal["approve", "reject"]
+    approved_amount: float
 
 
 class StepRequest(BaseModel):
@@ -189,7 +192,8 @@ def record_decision(claim_id: str, request: DecisionRequest) -> dict:
     current = get_claim(claim_id)
     decision = request.model_dump()
     if current["decision"] is not None:
-        if current["decision"] == decision:
+        existing_decision = current["decision"]
+        if all(existing_decision.get(key) == value for key, value in decision.items()):
             return current
         raise HTTPException(
             status_code=409, detail="A different decision is already recorded"
@@ -240,19 +244,24 @@ def pay_claim(claim_id: str) -> dict:
         existing.close()
     if payment is not None:
         return {"claim": current, "payment": dict(payment)}
+    if decision.get("handler_action") == "reject":
+        raise HTTPException(status_code=409, detail="Handler rejected the payout")
     limit = float(
         json.loads((ROOT / "data/company.json").read_text(encoding="utf-8"))[
             "payout_approval_limit"
         ]
     )
-    if decision["payout"] > limit and not current["approved_by"]:
+    if decision["payout"] > limit and (
+        decision.get("handler_action") != "approve" or not current["approved_by"]
+    ):
         raise HTTPException(status_code=403, detail="Handler sign-off is required")
+    amount = decision.get("handler_amount", decision["payout"])
     paid_at = datetime.now(UTC).isoformat()
     with engine.begin() as connection:
         connection.execute(
             payments.insert().values(
                 claim_id=claim_id,
-                amount=Decimal(str(decision["payout"])),
+                amount=Decimal(str(amount)),
                 approved_by=current["approved_by"],
                 paid_at=paid_at,
             )
@@ -264,7 +273,7 @@ def pay_claim(claim_id: str) -> dict:
         "claim": get_claim(claim_id),
         "payment": {
             "claim_id": claim_id,
-            "amount": decision["payout"],
+            "amount": amount,
             "approved_by": current["approved_by"],
             "paid_at": paid_at,
         },
@@ -275,22 +284,48 @@ def pay_claim(claim_id: str) -> dict:
 def signoff_claim(
     claim_id: str, request: SignoffRequest, background_tasks: BackgroundTasks
 ) -> dict:
-    """Save a handler sign-off and ask the agent service to resume the claim."""
+    """Save a handler action and resume the claim when approved."""
     current = get_claim(claim_id)
+    existing = current["decision"]
     if current["status"] != "waiting_signoff":
+        if (
+            existing is not None
+            and current["status"] in ("in_progress", "decided")
+            and existing.get("handler_action") == request.action
+            and existing.get("handler_amount") == request.approved_amount
+            and current["approved_by"] == request.handler
+        ):
+            return current
         raise HTTPException(status_code=409, detail="Claim is not waiting for sign-off")
+    if existing is None:
+        raise HTTPException(status_code=409, detail="Claim has no payout to review")
+    if request.action == "approve" and request.approved_amount <= 0:
+        raise HTTPException(
+            status_code=422, detail="Approved amount must be above zero"
+        )
+    if request.action == "reject" and request.approved_amount != 0:
+        raise HTTPException(
+            status_code=422, detail="Rejected payout amount must be zero"
+        )
     approved_at = datetime.now(UTC).isoformat()
+    decision = {
+        **existing,
+        "handler_action": request.action,
+        "handler_amount": request.approved_amount,
+    }
     with engine.begin() as connection:
         connection.execute(
             update(claims)
             .where(claims.c.claim_id == claim_id)
             .values(
-                status="in_progress",
+                status="in_progress" if request.action == "approve" else "decided",
+                decision=decision,
                 approved_by=request.handler,
                 approved_at=approved_at,
             )
         )
-    background_tasks.add_task(_resume_agent, claim_id, request.handler)
+    if request.action == "approve":
+        background_tasks.add_task(_resume_agent, claim_id, request.handler)
     return get_claim(claim_id)
 
 

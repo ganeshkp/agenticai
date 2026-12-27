@@ -17,8 +17,11 @@ We want an AI agent, the UnderCover Agent, to work the queue the way a handler d
 
 The UnderCover Agent works the queue and keeps its work when it pauses for a
 handler or the service restarts. After a handler signs off an over-limit payout,
-the agent resumes the claim and pays it. A stopped claim resumes from its last
-saved step; a claim that errors returns to the queue for a fresh attempt.
+the handler can approve the proposed amount, set a different amount to pay, or
+reject the payout. An approval resumes the claim and pays the handler-approved
+amount; a rejection closes the claim without payment. A stopped claim resumes
+from its last saved step; a claim that errors returns to the queue for a fresh
+attempt.
 
 Our goal is to handle claims straight through, as accurately as our handlers do.
 
@@ -31,7 +34,7 @@ Our goal is to handle claims straight through, as accurately as our handlers do.
 
 ## Rules
 
-- A payout over $1,000 needs a handler's sign-off. The agent can approve such a claim, but the payment waits until a handler signs off. The system must block the payment until then, even if the agent tries to pay.
+- A payout over $1,000 needs a handler's sign-off. The handler can approve the proposed amount, approve another amount, or reject the payout. The system blocks payment until an amount is approved, even if the agent tries to pay.
 - Decisions follow the policy wording.
 - Our handlers' own decisions on these claims are in `data/evals/`. We use them to check the agent's work. The agent must never see them.
 - Amounts are in US dollars.

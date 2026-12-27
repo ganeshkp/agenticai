@@ -36,12 +36,13 @@ Replace the claim agent's `create_agent` flow with the lab-style graph and expli
 
 Route every approved claim through a graph payment step. If the backend payout operation says sign-off is needed, pause with LangGraph `interrupt()` and leave the claim waiting for sign-off. A dashboard sign-off saves handler and timestamp, marks the claim in progress and requests resume from the agent service without waiting for payment. If the service is unavailable, preserve the sign-off for the next queue run. Enforce payment authorization in the backend and make repeated decision or payment steps safe.
 
-- [x] Stub-model tests cover an approval at or below the configured limit paying directly, and an approval over it pausing without payment until sign-off.
+- [x] Stub-model tests cover an approval at or below the configured limit paying directly, and an approval over it pausing without payment until a handler approves the proposed or custom amount.
+- [x] A handler approval resumes the claim and pays the selected amount once; handler rejection closes the claim without payment.
 - [x] A sign-off resume test verifies the claim becomes in progress, the payment records handler and time, and payment happens once; a repeated resume remains one payment.
 - [x] A backend test verifies any payout over the configured limit is rejected unless a saved sign-off exists, regardless of the caller.
 - [x] Idempotency tests verify a repeated identical decision or payment returns the existing claim/result, while a different decision on a decided claim is refused.
 - [x] Error recovery tests verify a claim that fails with an error returns to the queue and starts a fresh attempt, while a claim interrupted by process stop resumes at its last checkpoint with the same attempt and one decision.
-- [x] Dashboard/API tests verify handlers can sign off only, the sign-off records the handler and time, and a failed agent-service call does not undo the saved sign-off.
+- [x] Dashboard/API tests verify handlers can approve a proposed or custom amount or reject the payout, the handler and time are recorded, and a failed agent-service call does not undo the saved approval.
 
 ## Phase 5: end-to-end checks, live acceptance and documentation
 

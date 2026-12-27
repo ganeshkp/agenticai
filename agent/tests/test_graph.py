@@ -171,7 +171,9 @@ def test_held_claim_resumes_after_signoff(monkeypatch):
     assert backend_api.get_claim("CLM-1003")["status"] == "waiting_signoff"
     backend_api.signoff_claim(
         "CLM-1003",
-        backend_api.SignoffRequest(handler="Dana Whitfield"),
+        backend_api.SignoffRequest(
+            handler="Dana Whitfield", action="approve", approved_amount=2400
+        ),
         BackgroundTasks(),
     )
     resumed = main.run(
@@ -183,7 +185,9 @@ def test_held_claim_resumes_after_signoff(monkeypatch):
     claim = backend_api.get_claim("CLM-1003")
     assert resumed["approved_by"] == "Dana Whitfield"
     assert claim["status"] == "decided"
+    assert claim["decision"]["handler_amount"] == 2400
     assert claim["attempts"] == 1
+    assert backend_api.pay_claim("CLM-1003")["payment"]["amount"] == 2400
 
 
 def test_model_error_returns_claim_for_fresh_attempt(monkeypatch):

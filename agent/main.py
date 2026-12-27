@@ -236,7 +236,11 @@ class GraphNodes:
                 "rationale": state.get("rationale", ""),
             }
         )
-        return {"approved_by": answer["handler"]}
+        return {
+            "approved_by": answer["handler"],
+            "payout": answer["approved_amount"],
+            "handler_action": "approve",
+        }
 
     def pay(self, state: ClaimState) -> dict:
         """Ask the backend to pay the approved claim once."""
@@ -330,7 +334,14 @@ def run(
             if state.values and state.next:
                 if approved_by:
                     result = graph.invoke(
-                        Command(resume={"handler": approved_by}),
+                        Command(
+                            resume={
+                                "handler": approved_by,
+                                "approved_amount": claim["decision"].get(
+                                    "handler_amount"
+                                ),
+                            }
+                        ),
                         config,
                         durability="sync",
                     )
@@ -378,7 +389,10 @@ def resume_pending() -> None:
         response.raise_for_status()
         pending = [c for c in response.json() if c["status"] == "in_progress"]
     for claim in pending:
-        run(claim["claim_id"], approved_by=claim["approved_by"])
+        run(
+            claim["claim_id"],
+            approved_by=claim["approved_by"],
+        )
 
 
 def run_queue(limit: int = 5) -> list[dict]:

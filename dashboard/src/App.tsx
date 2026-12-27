@@ -5,6 +5,8 @@ interface Decision {
   decision: "approve" | "decline" | "refer";
   payout: number;
   rationale: string;
+  handler_action?: "approve" | "reject";
+  handler_amount?: number;
 }
 
 interface Claim {
@@ -49,10 +51,192 @@ async function loadQueue(): Promise<Claim[]> {
   throw new Error("Claims could not be loaded.");
 }
 
+function useQueuePolling(onUpdate: (rows: Claim[]) => void) {
+  useEffect(() => {
+    let active = true;
+    let timer: ReturnType<typeof setTimeout>;
+
+    async function pollQueue() {
+      try {
+        const response = await fetch("/api/claims");
+        if (response.ok) {
+          const rows = (await response.json()) as Claim[];
+          if (active) onUpdate(rows);
+        }
+      } catch {
+        // Keep the last queue visible through brief backend interruptions.
+      }
+      if (active) timer = setTimeout(() => void pollQueue(), 1000);
+    }
+
+    timer = setTimeout(() => void pollQueue(), 1000);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [onUpdate]);
+}
+
+function handlerReview(claim: Claim): string {
+  if (!claim.approved_by) return "";
+  if (claim.decision?.handler_action === "reject") {
+    return `Handler rejected the payout · Reviewed by ${claim.approved_by}`;
+  }
+  if (claim.decision?.handler_action === "approve") {
+    const amount = claim.decision.handler_amount ?? claim.decision.payout;
+    return `Handler approved ${money(amount)} · ${claim.approved_by}`;
+  }
+  return `Signed off by ${claim.approved_by}`;
+}
+
+interface ClaimDetailsProps {
+  readonly claim: Claim;
+  readonly handler: string;
+  readonly approvedAmount: number | null;
+  readonly saving: boolean;
+  readonly onHandlerChange: (handler: string) => void;
+  readonly onApprovedAmountChange: (amount: number | null) => void;
+  readonly onSignOff: (action: "approve" | "reject") => void;
+}
+
+function DecisionSummary({ claim }: { readonly claim: Claim }) {
+  if (!claim.decision) return null;
+  return (
+    <article className="decision-card">
+      <p className="eyebrow">AGENT DECISION</p>
+      <h3>
+        Agent proposed {claim.decision.decision} ·{" "}
+        {money(claim.decision.payout)}
+      </h3>
+      <p>{claim.decision.rationale}</p>
+      {claim.approved_by && (
+        <p className="approval-record">
+          {handlerReview(claim)}
+          {claim.approved_at &&
+            ` · ${new Date(claim.approved_at).toLocaleString("en-US")}`}
+        </p>
+      )}
+    </article>
+  );
+}
+
+function ProgressSummary({ claim }: { readonly claim: Claim }) {
+  if (claim.steps.length === 0) return null;
+  return (
+    <article className="content-card">
+      <h3>Work so far</h3>
+      <ol className="steps">
+        {claim.steps.map((step, index) => (
+          <li key={`${String(index)}-${step}`}>{step}</li>
+        ))}
+      </ol>
+    </article>
+  );
+}
+
+function SignoffPanel(props: ClaimDetailsProps) {
+  const { claim, handler, approvedAmount, saving, onHandlerChange } = props;
+  if (claim.status !== "waiting_signoff") return null;
+  return (
+    <article className="signoff-card">
+      <h3>Handler sign-off required</h3>
+      <p>
+        The agent proposed {money(claim.decision?.payout ?? 0)}. Approve that
+        amount, enter another amount, or reject the payout.
+      </p>
+      <label htmlFor="handler">Handler</label>
+      <input
+        id="handler"
+        value={handler}
+        onChange={(event) => {
+          onHandlerChange(event.target.value);
+        }}
+      />
+      <label htmlFor="approved-amount">Amount to pay (USD)</label>
+      <input
+        id="approved-amount"
+        type="number"
+        min="0.01"
+        step="0.01"
+        value={approvedAmount ?? claim.decision?.payout ?? 0}
+        onChange={(event) => {
+          props.onApprovedAmountChange(Number(event.target.value));
+        }}
+      />
+      <button
+        className="primary-button"
+        disabled={
+          saving ||
+          !handler.trim() ||
+          (approvedAmount ?? claim.decision?.payout ?? 0) <= 0
+        }
+        onClick={() => {
+          props.onSignOff("approve");
+        }}
+      >
+        {saving ? "Saving…" : "Approve payment"}
+      </button>
+      <button
+        className="reject-button"
+        disabled={saving || !handler.trim()}
+        onClick={() => {
+          props.onSignOff("reject");
+        }}
+      >
+        Reject payout
+      </button>
+    </article>
+  );
+}
+
+function ClaimDetails(props: ClaimDetailsProps) {
+  const { claim } = props;
+  return (
+    <section className="claim-panel" aria-label="Claim details">
+      <div className="claim-heading">
+        <div>
+          <p className="eyebrow">
+            {claim.claim_id} · {claim.claim_type}
+          </p>
+          <h2>{claim.summary}</h2>
+        </div>
+        <span className={`status status-${claim.status}`}>
+          {statusLabels[claim.status]}
+        </span>
+      </div>
+
+      <div className="facts">
+        <div>
+          <span>Claimed</span>
+          <strong>{money(claim.amount_claimed)}</strong>
+        </div>
+        <div>
+          <span>Location</span>
+          <strong>{claim.incident_location}</strong>
+        </div>
+        <div>
+          <span>Attempt</span>
+          <strong>{claim.attempts}</strong>
+        </div>
+      </div>
+
+      <article className="content-card">
+        <h3>Customer story</h3>
+        <p>{claim.story}</p>
+      </article>
+
+      <DecisionSummary claim={claim} />
+      <ProgressSummary claim={claim} />
+      <SignoffPanel {...props} />
+    </section>
+  );
+}
+
 export function App() {
   const [claims, setClaims] = useState<Claim[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [handler, setHandler] = useState("Dana Whitfield");
+  const [approvedAmount, setApprovedAmount] = useState<number | null>(null);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
 
@@ -79,9 +263,11 @@ export function App() {
     };
   }, []);
 
+  useQueuePolling(setClaims);
+
   const selected = claims.find((claim) => claim.claim_id === selectedId);
 
-  async function signOff() {
+  async function signOff(action: "approve" | "reject") {
     if (!selected) return;
     setSaving(true);
     setError("");
@@ -89,7 +275,14 @@ export function App() {
       const response = await fetch(`/api/claims/${selected.claim_id}/signoff`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ handler }),
+        body: JSON.stringify({
+          handler,
+          action,
+          approved_amount:
+            action === "approve"
+              ? (approvedAmount ?? selected.decision?.payout ?? 0)
+              : 0,
+        }),
       });
       if (!response.ok) throw new Error("Sign-off could not be saved.");
       await refresh();
@@ -129,6 +322,7 @@ export function App() {
               key={claim.claim_id}
               onClick={() => {
                 setSelectedId(claim.claim_id);
+                setApprovedAmount(null);
               }}
               type="button"
             >
@@ -147,95 +341,15 @@ export function App() {
         </section>
 
         {selected ? (
-          <section className="claim-panel" aria-label="Claim details">
-            <div className="claim-heading">
-              <div>
-                <p className="eyebrow">
-                  {selected.claim_id} · {selected.claim_type}
-                </p>
-                <h2>{selected.summary}</h2>
-              </div>
-              <span className={`status status-${selected.status}`}>
-                {statusLabels[selected.status]}
-              </span>
-            </div>
-
-            <div className="facts">
-              <div>
-                <span>Claimed</span>
-                <strong>{money(selected.amount_claimed)}</strong>
-              </div>
-              <div>
-                <span>Location</span>
-                <strong>{selected.incident_location}</strong>
-              </div>
-              <div>
-                <span>Attempt</span>
-                <strong>{selected.attempts}</strong>
-              </div>
-            </div>
-
-            <article className="content-card">
-              <h3>Customer story</h3>
-              <p>{selected.story}</p>
-            </article>
-
-            {selected.decision && (
-              <article className="decision-card">
-                <p className="eyebrow">AGENT DECISION</p>
-                <h3>
-                  {selected.decision.decision} ·{" "}
-                  {money(selected.decision.payout)}
-                </h3>
-                <p>{selected.decision.rationale}</p>
-                {selected.approved_by && (
-                  <p className="approval-record">
-                    Signed off by {selected.approved_by}
-                    {selected.approved_at &&
-                      ` · ${new Date(selected.approved_at).toLocaleString("en-US")}`}
-                  </p>
-                )}
-              </article>
-            )}
-
-            {selected.steps.length > 0 && (
-              <article className="content-card">
-                <h3>Work so far</h3>
-                <ol className="steps">
-                  {selected.steps.map((step, index) => (
-                    <li key={`${String(index)}-${step}`}>{step}</li>
-                  ))}
-                </ol>
-              </article>
-            )}
-
-            {selected.status === "waiting_signoff" && (
-              <article className="signoff-card">
-                <h3>Handler sign-off required</h3>
-                <p>
-                  The payout is over $1,000. Sign off to let the agent finish
-                  payment.
-                </p>
-                <label htmlFor="handler">Handler</label>
-                <input
-                  id="handler"
-                  value={handler}
-                  onChange={(event) => {
-                    setHandler(event.target.value);
-                  }}
-                />
-                <button
-                  className="primary-button"
-                  disabled={saving || !handler.trim()}
-                  onClick={() => {
-                    void signOff();
-                  }}
-                >
-                  {saving ? "Saving…" : "Sign off payout"}
-                </button>
-              </article>
-            )}
-          </section>
+          <ClaimDetails
+            claim={selected}
+            handler={handler}
+            approvedAmount={approvedAmount}
+            saving={saving}
+            onHandlerChange={setHandler}
+            onApprovedAmountChange={setApprovedAmount}
+            onSignOff={(action) => void signOff(action)}
+          />
         ) : (
           <section className="claim-panel empty-state">
             <h2>No claims found</h2>

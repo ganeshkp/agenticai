@@ -224,17 +224,27 @@ h1 {
   background: white;
   color: inherit;
 }
-.primary-button {
+.primary-button,
+.reject-button {
   margin-top: 12px;
   padding: 11px 16px;
-  border: 0;
+  border: 1px solid transparent;
   border-radius: 10px;
-  color: #073b4c;
-  background: #06d6a0;
   font-weight: 700;
   cursor: pointer;
 }
-.primary-button:disabled {
+.primary-button {
+  color: #073b4c;
+  background: #06d6a0;
+}
+.reject-button {
+  margin-left: 10px;
+  color: #a82a47;
+  background: white;
+  border-color: #e8a9b6;
+}
+.primary-button:disabled,
+.reject-button:disabled {
   opacity: 0.55;
   cursor: wait;
 }

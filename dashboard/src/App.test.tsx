@@ -1,4 +1,10 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+} from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { App } from "./App";
 
@@ -32,6 +38,7 @@ const reply = (body: unknown, ok = true) =>
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  vi.useRealTimers();
 });
 
 it("shows the queue, decision and claim progress", async () => {
@@ -42,7 +49,7 @@ it("shows the queue, decision and claim progress", async () => {
       name: "Hospital visit abroad after a fall",
     }),
   ).toBeDefined();
-  expect(screen.getByText("approve · $3,750.00")).toBeDefined();
+  expect(screen.getByText("Agent proposed approve · $3,750.00")).toBeDefined();
   expect(screen.getByText("Reviewing the claim and policy.")).toBeDefined();
 });
 
@@ -51,6 +58,11 @@ it("saves a handler sign-off and refreshes claim state", async () => {
     ...heldClaim,
     status: "in_progress",
     approved_by: "Dana Whitfield",
+    decision: {
+      ...heldClaim.decision,
+      handler_action: "approve",
+      handler_amount: 2400,
+    },
   };
   const fetch = vi
     .fn()
@@ -60,14 +72,56 @@ it("saves a handler sign-off and refreshes claim state", async () => {
   vi.stubGlobal("fetch", fetch);
   render(<App />);
   await screen.findByText("Handler sign-off required");
-  fireEvent.click(screen.getByRole("button", { name: "Sign off payout" }));
-  await screen.findByText(/Signed off by Dana Whitfield/);
+  fireEvent.change(screen.getByLabelText("Amount to pay (USD)"), {
+    target: { value: "2400" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Approve payment" }));
+  await screen.findByText(/Handler approved \$2,400.00/);
   expect(fetch).toHaveBeenNthCalledWith(
     2,
     "/api/claims/CLM-1003/signoff",
     expect.objectContaining({
       method: "POST",
-      body: JSON.stringify({ handler: "Dana Whitfield" }),
+      body: JSON.stringify({
+        handler: "Dana Whitfield",
+        action: "approve",
+        approved_amount: 2400,
+      }),
+    }),
+  );
+});
+
+it("lets a handler reject a held payout", async () => {
+  const rejected = {
+    ...heldClaim,
+    status: "decided",
+    approved_by: "Dana Whitfield",
+    decision: {
+      ...heldClaim.decision,
+      handler_action: "reject",
+      handler_amount: 0,
+    },
+  };
+  const fetch = vi
+    .fn()
+    .mockReturnValueOnce(reply([heldClaim]))
+    .mockReturnValueOnce(reply(rejected))
+    .mockReturnValueOnce(reply([rejected]));
+  vi.stubGlobal("fetch", fetch);
+  render(<App />);
+  await screen.findByText("Handler sign-off required");
+  fireEvent.click(screen.getByRole("button", { name: "Reject payout" }));
+  await screen.findByText(/Handler rejected the payout/);
+  expect(fetch).toHaveBeenNthCalledWith(
+    2,
+    "/api/claims/CLM-1003/signoff",
+    expect.objectContaining({
+      method: "POST",
+      body: JSON.stringify({
+        handler: "Dana Whitfield",
+        action: "reject",
+        approved_amount: 0,
+      }),
     }),
   );
 });
@@ -97,6 +151,26 @@ it("retries a queue request while the backend starts", async () => {
   expect(fetch).toHaveBeenCalledTimes(2);
 });
 
+it("refreshes claim progress while the dashboard stays open", async () => {
+  vi.useFakeTimers();
+  const waitingClaim = { ...heldClaim, status: "in_progress" as const };
+  const fetch = vi
+    .fn()
+    .mockReturnValueOnce(reply([waitingClaim]))
+    .mockReturnValue(reply([heldClaim]));
+  vi.stubGlobal("fetch", fetch);
+  render(<App />);
+  await act(async () => {
+    await Promise.resolve();
+    await Promise.resolve();
+  });
+  expect(screen.queryByText("Handler sign-off required")).toBeNull();
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(1000);
+  });
+  expect(screen.getByText("Handler sign-off required")).toBeDefined();
+});
+
 it("shows a clear error when sign-off cannot be saved", async () => {
   const fetch = vi
     .fn()
@@ -105,6 +179,6 @@ it("shows a clear error when sign-off cannot be saved", async () => {
   vi.stubGlobal("fetch", fetch);
   render(<App />);
   await screen.findByText("Handler sign-off required");
-  fireEvent.click(screen.getByRole("button", { name: "Sign off payout" }));
+  fireEvent.click(screen.getByRole("button", { name: "Approve payment" }));
   expect(await screen.findByRole("alert")).toBeDefined();
 });

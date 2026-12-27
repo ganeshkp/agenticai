@@ -71,7 +71,11 @@ def test_signoff_records_handler_then_payment_happens_once(monkeypatch):
     assert error.value.status_code == 403
     tasks = BackgroundTasks()
     signed = api.signoff_claim(
-        "CLM-1003", SignoffRequest(handler="Dana Whitfield"), tasks
+        "CLM-1003",
+        SignoffRequest(
+            handler="Dana Whitfield", action="approve", approved_amount=2400
+        ),
+        tasks,
     )
     assert len(tasks.tasks) == 1
     first = api.pay_claim("CLM-1003")
@@ -79,11 +83,41 @@ def test_signoff_records_handler_then_payment_happens_once(monkeypatch):
     assert signed["status"] == "in_progress"
     assert signed["approved_by"] == "Dana Whitfield"
     assert signed["approved_at"]
-    assert first["payment"]["amount"] == repeated["payment"]["amount"] == 3750
+    assert first["payment"]["amount"] == repeated["payment"]["amount"] == 2400
     assert first["payment"]["approved_by"] == "Dana Whitfield"
     assert first["payment"]["paid_at"]
     with api.engine.connect() as connection:
         assert connection.scalar(select(func.count()).select_from(payments)) == 1
+
+
+def test_handler_can_reject_a_held_payout_without_payment():
+    api.list_claims()
+    api.start_claim("CLM-1003")
+    api.record_decision(
+        "CLM-1003",
+        DecisionRequest(decision="approve", payout=3750, rationale="Covered."),
+    )
+    tasks = BackgroundTasks()
+    rejected = api.signoff_claim(
+        "CLM-1003",
+        SignoffRequest(handler="Dana Whitfield", action="reject", approved_amount=0),
+        tasks,
+    )
+    repeated = api.signoff_claim(
+        "CLM-1003",
+        SignoffRequest(handler="Dana Whitfield", action="reject", approved_amount=0),
+        tasks,
+    )
+    assert rejected == repeated
+    assert rejected["status"] == "decided"
+    assert rejected["decision"]["handler_action"] == "reject"
+    assert rejected["approved_by"] == "Dana Whitfield"
+    assert not tasks.tasks
+    with pytest.raises(api.HTTPException) as error:
+        api.pay_claim("CLM-1003")
+    assert error.value.status_code == 409
+    with api.engine.connect() as connection:
+        assert connection.scalar(select(func.count()).select_from(payments)) == 0
 
 
 def test_unavailable_agent_does_not_undo_saved_signoff(monkeypatch):
@@ -94,7 +128,13 @@ def test_unavailable_agent_does_not_undo_saved_signoff(monkeypatch):
         DecisionRequest(decision="approve", payout=3750, rationale="Covered."),
     )
     tasks = BackgroundTasks()
-    api.signoff_claim("CLM-1003", SignoffRequest(handler="Dana Whitfield"), tasks)
+    api.signoff_claim(
+        "CLM-1003",
+        SignoffRequest(
+            handler="Dana Whitfield", action="approve", approved_amount=2400
+        ),
+        tasks,
+    )
 
     def unavailable(*_args, **_kwargs):
         raise api.httpx.ConnectError("agent unavailable")

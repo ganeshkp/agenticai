@@ -20,8 +20,9 @@ test("handler sign-off reaches the agent service", async ({
   await page.goto("/");
   await page.getByRole("button", { name: /CLM-1003/ }).click();
   await expect(page.getByText("Handler sign-off required")).toBeVisible();
-  await page.getByRole("button", { name: "Sign off payout" }).click();
-  await expect(page.getByText(/Signed off by Dana Whitfield/)).toBeVisible();
+  await page.getByLabel("Amount to pay (USD)").fill("2400");
+  await page.getByRole("button", { name: "Approve payment" }).click();
+  await expect(page.getByText(/Handler approved \$2,400.00/)).toBeVisible();
   await expect
     .poll(async () => {
       const response = await request.get("http://127.0.0.1:8003/received");
@@ -30,5 +31,8 @@ test("handler sign-off reaches the agent service", async ({
         handler: string;
       }[];
     })
-    .toContainEqual({ claim_id: "CLM-1003", handler: "Dana Whitfield" });
+    .toContainEqual({
+      claim_id: "CLM-1003",
+      handler: "Dana Whitfield",
+    });
 });

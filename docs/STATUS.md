@@ -11,7 +11,9 @@ pause for handler sign-off and continue from saved state.
   uses PostgresSaver in the `undercover` schema when `DATABASE_URL` is set and
   an in-memory checkpointer for offline runs and tests.
 - `dashboard/`: the queue, full claim story, agent decision and progress, and
-  handler sign-off for payouts over the configured limit.
+  handler review for payouts over the configured limit. A handler can approve
+  the proposed payout, enter another amount, or reject it. The dashboard
+  refreshes claim state every second while open.
 - `e2e/`: Playwright uses a stand-in agent service on port 8003.
 
 ## Running the product
