@@ -75,7 +75,26 @@ it("saves a handler sign-off and refreshes claim state", async () => {
 it("shows a clear error when the queue cannot load", async () => {
   vi.stubGlobal("fetch", vi.fn().mockReturnValue(reply({}, false)));
   render(<App />);
-  expect(await screen.findByRole("alert")).toBeDefined();
+  expect(await screen.findByRole("alert", {}, { timeout: 2500 })).toBeDefined();
+});
+
+it("retries a queue request while the backend starts", async () => {
+  const fetch = vi
+    .fn()
+    .mockRejectedValueOnce(new Error("Backend not ready"))
+    .mockReturnValueOnce(reply([heldClaim]));
+  vi.stubGlobal("fetch", fetch);
+  render(<App />);
+  expect(
+    await screen.findByRole(
+      "heading",
+      {
+        name: "Hospital visit abroad after a fall",
+      },
+      { timeout: 2500 },
+    ),
+  ).toBeDefined();
+  expect(fetch).toHaveBeenCalledTimes(2);
 });
 
 it("shows a clear error when sign-off cannot be saved", async () => {

@@ -35,6 +35,20 @@ const money = (amount: number) =>
     currency: "USD",
   }).format(amount);
 
+async function loadQueue(): Promise<Claim[]> {
+  for (let attempt = 0; attempt < 8; attempt += 1) {
+    try {
+      const response = await fetch("/api/claims");
+      if (!response.ok) throw new Error("Claims could not be loaded.");
+      return (await response.json()) as Claim[];
+    } catch (error) {
+      if (attempt === 7) throw error;
+      await new Promise((resolve) => setTimeout(resolve, 250));
+    }
+  }
+  throw new Error("Claims could not be loaded.");
+}
+
 export function App() {
   const [claims, setClaims] = useState<Claim[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -43,19 +57,14 @@ export function App() {
   const [saving, setSaving] = useState(false);
 
   async function refresh() {
-    const response = await fetch("/api/claims");
-    if (!response.ok) throw new Error("Claims could not be loaded.");
-    const rows = (await response.json()) as Claim[];
-    setClaims(rows);
+    setClaims(await loadQueue());
   }
 
   useEffect(() => {
     let active = true;
     async function loadClaims() {
       try {
-        const response = await fetch("/api/claims");
-        if (!response.ok) throw new Error("Claims could not be loaded.");
-        const rows = (await response.json()) as Claim[];
+        const rows = await loadQueue();
         if (active) {
           setClaims(rows);
           if (rows.length > 0) setSelectedId(rows[0].claim_id);
